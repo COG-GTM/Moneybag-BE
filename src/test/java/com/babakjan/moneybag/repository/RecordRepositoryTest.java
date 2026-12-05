@@ -314,4 +314,64 @@ class RecordRepositoryTest {
         // then
         assertThat(totalExpenses).isEqualTo(-5002.0);
     }
+
+    @Test
+    void findAccountIdAndIdByAccountIdIn() {
+        // given
+        User user = User.builder()
+                .firstName("Some")
+                .lastName("User")
+                .email("test.user@gmail.com")
+                .password("secret")
+                .role(Role.USER)
+                .accounts(new ArrayList<>())
+                .build();
+        userRepository.save(user);
+
+        List<Account> accounts = new ArrayList<>();
+        for (String name : List.of("First", "Second", "Empty", "Other")) {
+            Account account = Account.builder()
+                    .name(name)
+                    .currency("USD")
+                    .balance(0.0)
+                    .includeInStatistic(true)
+                    .user(user)
+                    .records(new ArrayList<>())
+                    .build();
+            user.addAccount(account);
+            accounts.add(accountRepository.save(account));
+        }
+        Account first = accounts.get(0), second = accounts.get(1), empty = accounts.get(2), other = accounts.get(3);
+
+        Category category = Category.builder()
+                .name("Miscellaneous")
+                .records(new ArrayList<>())
+                .build();
+        categoryRepository.save(category);
+
+        List<Record> records = new ArrayList<>();
+        for (Account account : List.of(first, second, first, other, second)) {
+            Record record = Record.builder()
+                    .amount(1.0)
+                    .label("record")
+                    .date(new Date())
+                    .account(account)
+                    .category(category)
+                    .build();
+            category.addRecord(record);
+            account.addRecord(record);
+            records.add(recordRepository.save(record));
+        }
+
+        // when
+        List<Object[]> rows = recordRepository.findAccountIdAndIdByAccountIdIn(
+                List.of(first.getId(), second.getId(), empty.getId()));
+
+        // then
+        assertThat(rows.stream().map(Arrays::asList).toList()).isEqualTo(List.of(
+                List.of(first.getId(), records.get(0).getId()),
+                List.of(second.getId(), records.get(1).getId()),
+                List.of(first.getId(), records.get(2).getId()),
+                List.of(second.getId(), records.get(4).getId())));
+    }
 }

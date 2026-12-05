@@ -10,6 +10,7 @@ import com.babakjan.moneybag.entity.User;
 import com.babakjan.moneybag.error.exception.AccountNotFoundException;
 import com.babakjan.moneybag.error.exception.UserNotFoundException;
 import com.babakjan.moneybag.repository.AccountRepository;
+import com.babakjan.moneybag.repository.RecordRepository;
 import com.babakjan.moneybag.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +24,7 @@ import java.util.*;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 
 @ExtendWith(MockitoExtension.class)
@@ -35,6 +37,8 @@ class AccountServiceTest {
     private AccountRepository accountRepository;
     @Mock
     private AuthenticationService authenticationService;
+    @Mock
+    private RecordRepository recordRepository;
 
     @Test
     void getAll() {
@@ -417,5 +421,71 @@ class AccountServiceTest {
 
         // then
         assertThat(result).isEqualTo(accountDtos);
+    }
+
+    @Test
+    void toDtosReadsRecordIdsInOneQuery() {
+        // given
+        User user = User.builder().id(332L).accounts(new ArrayList<>()).build();
+        Account frankAccount = Account.builder()
+                .id(1L)
+                .name("Frank account")
+                .currency("CHF")
+                .balance(5434.98)
+                .color("#333388")
+                .icon("mdi-money")
+                .includeInStatistic(true)
+                .user(user)
+                .build();
+        Account poundAccount = Account.builder()
+                .id(2L)
+                .name("Pound account")
+                .currency("GBP")
+                .balance(4325.0)
+                .color("#fff")
+                .icon("mdi-money")
+                .includeInStatistic(false)
+                .user(user)
+                .build();
+        given(recordRepository.findAccountIdAndIdByAccountIdIn(List.of(1L, 2L)))
+                .willReturn(List.of(new Object[]{1L, 5L}, new Object[]{1L, 7L}));
+
+        // when
+        List<AccountDto> result = accountService.toDtos(List.of(frankAccount, poundAccount));
+
+        // then
+        assertThat(result).isEqualTo(List.of(
+                AccountDto.builder()
+                        .id(1L)
+                        .name("Frank account")
+                        .currency("CHF")
+                        .balance(5434.98)
+                        .color("#333388")
+                        .icon("mdi-money")
+                        .includeInStatistic(true)
+                        .recordIds(List.of(5L, 7L))
+                        .userId(332L)
+                        .build(),
+                AccountDto.builder()
+                        .id(2L)
+                        .name("Pound account")
+                        .currency("GBP")
+                        .balance(4325.0)
+                        .color("#fff")
+                        .icon("mdi-money")
+                        .includeInStatistic(false)
+                        .recordIds(new ArrayList<>())
+                        .userId(332L)
+                        .build()));
+    }
+
+    @Test
+    void toDtosOfNoAccountsSkipsQuery() {
+        // when
+        List<AccountDto> result = accountService.toDtos(new ArrayList<>());
+
+        // then
+        assertThat(result).isEqualTo(new ArrayList<>());
+        verifyNoInteractions(recordRepository);
     }
 }

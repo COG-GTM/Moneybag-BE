@@ -156,7 +156,7 @@ public class UserController {
             @RequestParam(required = false, defaultValue = "false") Boolean withIncomesAndExpenses)
             throws UserNotFoundException {
         if (!withIncomesAndExpenses) {
-            return AccountService.accountsToDtos(userService.getById(id).getAccounts());
+            return accountService.toDtos(userService.getById(id).getAccounts());
         }
         return accountService.getByAllByUserIdWithThisMontIncomesAndExpenses(id);
     }

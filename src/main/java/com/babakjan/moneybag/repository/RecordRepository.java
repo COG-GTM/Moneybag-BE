@@ -9,6 +9,7 @@ import org.springframework.data.repository.PagingAndSortingRepository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 
@@ -70,4 +71,12 @@ public interface RecordRepository extends
         )
         List<TimeSeriesEntry> getSpendingEvolution(
                 @Param("userId") Long userId, @Param("dateGe") Date dateGe, @Param("dateLt") Date dateLt);
+
+        /**
+         * Get (account id, record id) pairs of records belonging to the given accounts, ordered by record id.
+         * @param accountIds account ids
+         * @return list of [account id, record id] pairs
+         */
+        @Query("select r.account.id, r.id from Record r where r.account.id in :accountIds order by r.id")
+        List<Object[]> findAccountIdAndIdByAccountIdIn(@Param("accountIds") Collection<Long> accountIds);
 }
