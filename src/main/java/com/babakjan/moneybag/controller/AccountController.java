@@ -60,7 +60,7 @@ public class AccountController {
     @Secured({"ADMIN"})
     @Operation(summary = "Return all accounts.", description = "Role ADMIN is required.")
     public List<AccountDto> getAll() {
-        return AccountService.accountsToDtos(accountService.getAll());
+        return accountService.toDtos(accountService.getAll());
     }
 
     /**

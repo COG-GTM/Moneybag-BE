@@ -9,6 +9,7 @@ import com.babakjan.moneybag.entity.User;
 import com.babakjan.moneybag.error.exception.AccountNotFoundException;
 import com.babakjan.moneybag.error.exception.UserNotFoundException;
 import com.babakjan.moneybag.repository.AccountRepository;
+import com.babakjan.moneybag.repository.RecordRepository;
 import com.babakjan.moneybag.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,8 @@ public class AccountService {
     private final AccountRepository accountRepository;
 
     private final UserRepository userRepository;
+
+    private final RecordRepository recordRepository;
 
     private final AuthenticationService authenticationService;
 
@@ -204,5 +207,33 @@ public class AccountService {
      */
     public static List<AccountDto> accountsToDtos(List<Account> accounts) {
         return accounts.stream().map(Account::dto).toList();
+    }
+
+    /**
+     * Convert accounts to dtos, reading the record ids of all accounts in one query instead of loading every
+     * account's records.
+     * @param accounts accounts
+     * @return list of account dtos
+     */
+    public List<AccountDto> toDtos(List<Account> accounts) {
+        Map<Long, List<Long>> recordIdsByAccountId = new HashMap<>();
+        if (!accounts.isEmpty()) {
+            List<Long> accountIds = accounts.stream().map(Account::getId).toList();
+            for (Object[] row : recordRepository.findAccountIdAndIdByAccountIdIn(accountIds)) {
+                recordIdsByAccountId.computeIfAbsent((Long) row[0], id -> new ArrayList<>()).add((Long) row[1]);
+            }
+        }
+        return accounts.stream().map(account -> AccountDto.builder()
+                .id(account.getId())
+                .name(account.getName())
+                .currency(account.getCurrency())
+                .balance(account.getBalance())
+                .color(account.getColor())
+                .icon(account.getIcon())
+                .includeInStatistic(account.getIncludeInStatistic())
+                .userId(account.getUser() != null ? account.getUser().getId() : null)
+                .recordIds(recordIdsByAccountId.getOrDefault(account.getId(), new ArrayList<>()))
+                .build()
+        ).toList();
     }
 }

@@ -103,13 +103,16 @@ class AccountControllerTest {
 
         when(accountService.getAll())
                 .thenReturn(List.of(frankAccount, poundAccount));
+        when(accountService.toDtos(List.of(frankAccount, poundAccount)))
+                .thenReturn(List.of(frankAccount.dto(), poundAccount.dto()));
 
         // then
         mockMvc
                 .perform(get(ROOT_URL))
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray());
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(2));
     }
 
     @Test
